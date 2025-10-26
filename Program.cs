@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Windows.Forms;
 using System.Drawing;
+using System.Threading.Tasks;
 
 namespace DigiarjuApp
 {
@@ -10,6 +11,7 @@ namespace DigiarjuApp
         private Button startBtn, stopBtn, webBtn, configBtn, aboutBtn;
         private Label statusLabel;
         private NotifyIcon notifyIcon;
+        private bool reallyExit = false;
 
         public MainForm()
         {
@@ -24,7 +26,24 @@ namespace DigiarjuApp
             this.Size = new Size(500, 400);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = Color.White;
-            this.FormClosing += (s, e) => { e.Cancel = true; this.Hide(); };
+            // FormClosing: jika bukan exit sebenarnya, batalkan dan sembunyikan
+            this.FormClosing += (s, e) =>
+            {
+                if (!reallyExit)
+                {
+                    e.Cancel = true;
+                    this.Hide();
+                }
+                else
+                {
+                    if (notifyIcon != null)
+                    {
+                        notifyIcon.Visible = false;
+                        notifyIcon.Dispose();
+                        notifyIcon = null;
+                    }
+                }
+            };
 
             // Header
             Panel header = new Panel();
@@ -114,19 +133,28 @@ namespace DigiarjuApp
 
             var contextMenu = new ContextMenuStrip();
             contextMenu.Items.Add("Show", null, (s, e) => { this.Show(); this.WindowState = FormWindowState.Normal; });
-            contextMenu.Items.Add("Exit", null, (s, e) => { notifyIcon.Visible = false; Application.Exit(); });
+            contextMenu.Items.Add("Exit", null, (s, e) =>
+            {
+                // set flag agar FormClosing membiarkan aplikasi keluar sesungguhnya
+                reallyExit = true;
+                if (notifyIcon != null)
+                {
+                    notifyIcon.Visible = false;
+                }
+                Application.Exit();
+            });
             notifyIcon.ContextMenuStrip = contextMenu;
         }
 
-        private void StartServices(object sender, EventArgs e)
+        private async void StartServices(object sender, EventArgs e)
         {
             UpdateStatus("Starting services...");
             try
             {
-                // Simulate service start
-                System.Threading.Thread.Sleep(2000);
+                // Simulasi startup tanpa memblok UI
+                await Task.Delay(2000);
                 UpdateStatus("Services running on ports 80 & 5432");
-                MessageBox.Show("Apache & PostgreSQL services started successfully!", "Success", 
+                MessageBox.Show("Apache & PostgreSQL services started successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
@@ -173,7 +201,7 @@ PostgreSQL Database:
 PHP Runtime:
 • Version: 8.0
 • Extensions: pgsql, gd, curl, mbstring";
-            
+
             MessageBox.Show(config, "Configuration", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
