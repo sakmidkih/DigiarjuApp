@@ -1,0 +1,18 @@
+name: Build DigiarjuApp
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '6.0.x'
+    - name: Build Release
+      run: dotnet build --configuration Release -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: digiarjuapp-exe
+        path: bin/Release/net6.0-windows/*.exe
